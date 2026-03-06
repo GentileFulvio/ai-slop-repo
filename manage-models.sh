@@ -12,7 +12,7 @@
 set -euo pipefail
 
 CYAN='\033[0;36m'; GREEN='\033[0;32m'; RED='\033[0;31m'; RESET='\033[0m'; BOLD='\033[1m'
-OLLAMA_PORT="${OLLAMA_PORT:-11434}"
+OLLAMA_PORT="${OLLAMA_PORT:-11435}"
 
 info()  { echo -e "${CYAN}[INFO]${RESET}  $*"; }
 ok()    { echo -e "${GREEN}[OK]${RESET}    $*"; }

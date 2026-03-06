@@ -19,7 +19,7 @@ step()    { echo -e "\n${BOLD}${CYAN}══ $* ${RESET}"; }
 
 # ── Config (edit these if needed) ────────────────────────────────────────────
 NVIDIA_DRIVER_VERSION="${NVIDIA_DRIVER_VERSION:-570}"
-OLLAMA_PORT="${OLLAMA_PORT:-11434}"
+OLLAMA_PORT="${OLLAMA_PORT:-11435}"
 QWEN_MODEL="${QWEN_MODEL:-qwen3:32b}"
 CONTINUE_CONFIG_DIR="${HOME}/.continue"
 
@@ -152,9 +152,9 @@ else
 fi
 
 # =============================================================================
-step "Step 8 — Continue config (~/.continue/config.json)"
+step "Step 8 — Continue config (~/.continue/config.yaml)"
 # =============================================================================
-CONTINUE_CONFIG="${REAL_HOME}/.continue/config.json"
+CONTINUE_CONFIG="${REAL_HOME}/.continue/config.yaml"
 mkdir -p "${REAL_HOME}/.continue"
 
 if [[ -f "${CONTINUE_CONFIG}" ]]; then
@@ -163,23 +163,25 @@ if [[ -f "${CONTINUE_CONFIG}" ]]; then
 fi
 
 cat > "${CONTINUE_CONFIG}" <<EOF
-{
-  "models": [
-    {
-      "title": "Qwen3 32B (Local)",
-      "provider": "ollama",
-      "model": "${QWEN_MODEL}",
-      "apiBase": "http://localhost:${OLLAMA_PORT}"
-    }
-  ],
-  "tabAutocompleteModel": {
-    "title": "Qwen3 14B (Autocomplete)",
-    "provider": "ollama",
-    "model": "qwen3:14b",
-    "apiBase": "http://localhost:${OLLAMA_PORT}"
-  },
-  "allowAnonymousTelemetry": false
-}
+name: Local Config
+version: 1.0.0
+schema: v1
+models:
+  - name: "Qwen3 32B (Local)"
+    provider: ollama
+    model: ${QWEN_MODEL}
+    apiBase: "http://localhost:${OLLAMA_PORT}"
+    roles:
+      - chat
+  - name: "Qwen3 14B (Local - Faster)"
+    provider: ollama
+    model: qwen3:14b
+    apiBase: "http://localhost:${OLLAMA_PORT}"
+    roles:
+      - chat
+      - autocomplete
+
+allowAnonymousTelemetry: false
 EOF
 
 chown -R "${REAL_USER}:${REAL_USER}" "${REAL_HOME}/.continue"

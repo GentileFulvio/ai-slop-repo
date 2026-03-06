@@ -11,7 +11,7 @@ Run **Qwen3** locally on an **RTX 5090** (or any RTX 40/50 series GPU) using a c
 
 ```
 VSCode (Continue extension — Agent mode)
-        │  HTTP → localhost:11434
+        │  HTTP → localhost:11435
         ▼
 Docker container  (ollama/ollama — GPU-enabled)
         │
@@ -24,7 +24,7 @@ RTX 5090  ◄──►  Qwen3 32B model weights
 | NVIDIA driver 570+ | Host GPU access |
 | NVIDIA Container Toolkit | Lets Docker containers use the GPU |
 | Docker + Compose | Isolated, reproducible Ollama runtime |
-| Ollama container | Model server (API on port 11434) |
+| Ollama container | Model server (API on port 11435) |
 | Qwen3 32B | The LLM (fits in 32 GB VRAM) |
 | VSCode + Continue | IDE integration with agent/chat/autocomplete |
 
@@ -66,7 +66,7 @@ ollama-local-ai/
 ├── .env                        ← Config: driver version, port, model size
 ├── .gitignore
 ├── config/
-│   └── continue-config.json    ← Template written to ~/.continue/config.json
+│   └── continue-config.yaml    ← Template written to ~/.continue/config.yaml
 └── scripts/
     ├── manage-models.sh        ← Pull / list / remove / test models
     └── status.sh               ← Health-check the full stack
@@ -81,7 +81,7 @@ All tuneable values live in `.env`:
 | Variable | Default | Description |
 |---|---|---|
 | `NVIDIA_DRIVER_VERSION` | `570` | Driver version (570+ for RTX 50 series) |
-| `OLLAMA_PORT` | `11434` | Host port for the Ollama API |
+| `OLLAMA_PORT` | `11435` | Host port for the Ollama API |
 | `QWEN_MODEL` | `qwen3:32b` | Model(s) pulled on container start (comma-separated for multiple) |
 
 Pass them directly to override without editing:
@@ -178,7 +178,7 @@ docker compose up -d
 The installer handles these automatically, but for reference:
 
 1. Install the **Continue** extension (`Continue.continue`)
-2. Open `~/.continue/config.json` — template is in `config/continue-config.json`
+2. Open `~/.continue/config.yaml` — template is in `continue-config.yaml`
 3. In VSCode, open the Continue panel (`Ctrl+Shift+L`)
 4. Select **Qwen3 32B (Local)** from the model dropdown
 5. Click the **Agent** toggle to enable autonomous file editing and terminal use
@@ -192,9 +192,9 @@ The installer handles these automatically, but for reference:
 | `nvidia-smi` not found | Reboot after driver install, then re-run `install.sh` |
 | GPU not accessible in Docker | `sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker` |
 | Ollama API not responding | `docker start ollama` or `docker compose up -d` |
-| Continue can't connect | Confirm `OLLAMA_PORT` in `.env` matches `apiBase` in `~/.continue/config.json` |
+| Continue can't connect | Confirm `OLLAMA_PORT` in `.env` matches `apiBase` in `~/.continue/config.yaml` |
 | Model OOM / slow | Switch to a smaller size: `bash scripts/manage-models.sh pull qwen3:14b` |
-| Port 11434 already in use | Change `OLLAMA_PORT=11435` in `.env` and update `~/.continue/config.json` |
+| Port 11435 already in use | Change `OLLAMA_PORT=11435` in `.env` and update `~/.continue/config.yaml` |
 
 ---
 

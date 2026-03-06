@@ -8,7 +8,7 @@ set -uo pipefail
 GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'
 CYAN='\033[0;36m'; BOLD='\033[1m'; RESET='\033[0m'
 
-OLLAMA_PORT="${OLLAMA_PORT:-11434}"
+OLLAMA_PORT="${OLLAMA_PORT:-11435}"
 
 pass() { echo -e "  ${GREEN}✔${RESET}  $*"; }
 fail() { echo -e "  ${RED}✘${RESET}  $*"; FAILED=1; }
@@ -98,7 +98,7 @@ else
   warn "Continue extension not found — run: code --install-extension Continue.continue"
 fi
 
-CONTINUE_CONFIG="${HOME}/.continue/config.json"
+CONTINUE_CONFIG="${HOME}/.continue/config.yaml"
 if [[ -f "${CONTINUE_CONFIG}" ]]; then
   pass "Continue config found: ${CONTINUE_CONFIG}"
   if grep -q "ollama" "${CONTINUE_CONFIG}" 2>/dev/null; then
