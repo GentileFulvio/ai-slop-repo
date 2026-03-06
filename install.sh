@@ -21,7 +21,6 @@ step()    { echo -e "\n${BOLD}${CYAN}══ $* ${RESET}"; }
 NVIDIA_DRIVER_VERSION="${NVIDIA_DRIVER_VERSION:-570}"
 OLLAMA_PORT="${OLLAMA_PORT:-11434}"
 QWEN_MODEL="${QWEN_MODEL:-qwen3:32b}"
-OLLAMA_VOLUME="${OLLAMA_VOLUME:-ollama_data}"
 CONTINUE_CONFIG_DIR="${HOME}/.continue"
 
 # ── Root check ────────────────────────────────────────────────────────────────
@@ -105,30 +104,18 @@ else
 fi
 
 # =============================================================================
-step "Step 5 — Ollama Docker container"
+step "Step 5 — Ollama container (via Docker Compose)"
 # =============================================================================
-# Create volume
-docker volume inspect "${OLLAMA_VOLUME}" &>/dev/null \
-  || docker volume create "${OLLAMA_VOLUME}"
+COMPOSE_DIR="$(cd "$(dirname "$0")" && pwd)"
+info "Building and starting Ollama container (GPU-enabled, port ${OLLAMA_PORT})..."
+info "Model ${QWEN_MODEL} will be pulled automatically on first start."
+OLLAMA_PORT="${OLLAMA_PORT}" QWEN_MODEL="${QWEN_MODEL}" \
+  docker compose -f "${COMPOSE_DIR}/docker-compose.yml" up -d --build
+success "Ollama container started — model pull may still be in progress"
 
-if docker ps -a --format '{{.Names}}' | grep -q "^ollama$"; then
-  success "Ollama container already exists"
-  docker start ollama 2>/dev/null || true
-else
-  info "Starting Ollama container (GPU-enabled, port ${OLLAMA_PORT})..."
-  docker run -d \
-    --name ollama \
-    --restart always \
-    --gpus all \
-    -v "${OLLAMA_VOLUME}:/root/.ollama" \
-    -p "${OLLAMA_PORT}:11434" \
-    ollama/ollama
-  success "Ollama container started"
-fi
-
-# Wait for Ollama to be ready
+# Wait for Ollama API to be ready
 info "Waiting for Ollama API to be ready..."
-for i in $(seq 1 20); do
+for i in $(seq 1 30); do
   if curl -sf "http://localhost:${OLLAMA_PORT}/api/tags" &>/dev/null; then
     success "Ollama API is up"
     break
@@ -137,18 +124,7 @@ for i in $(seq 1 20); do
 done
 
 # =============================================================================
-step "Step 6 — Pull Qwen3 model (${QWEN_MODEL})"
-# =============================================================================
-if docker exec ollama ollama list 2>/dev/null | grep -q "${QWEN_MODEL%%:*}"; then
-  success "Model ${QWEN_MODEL} already pulled — skipping"
-else
-  info "Pulling ${QWEN_MODEL} (this may take a while)..."
-  docker exec ollama ollama pull "${QWEN_MODEL}"
-  success "Model ${QWEN_MODEL} pulled successfully"
-fi
-
-# =============================================================================
-step "Step 7 — VSCode"
+step "Step 6 — VSCode"
 # =============================================================================
 if command -v code &>/dev/null; then
   success "VSCode already installed — $(code --version | head -1)"
@@ -165,7 +141,7 @@ https://packages.microsoft.com/repos/code stable main" \
 fi
 
 # =============================================================================
-step "Step 8 — Continue VSCode extension"
+step "Step 7 — Continue VSCode extension"
 # =============================================================================
 if sudo -u "${REAL_USER}" code --list-extensions 2>/dev/null | grep -qi "continue.continue"; then
   success "Continue extension already installed — skipping"
@@ -176,7 +152,7 @@ else
 fi
 
 # =============================================================================
-step "Step 9 — Continue config (~/.continue/config.json)"
+step "Step 8 — Continue config (~/.continue/config.json)"
 # =============================================================================
 CONTINUE_CONFIG="${REAL_HOME}/.continue/config.json"
 mkdir -p "${REAL_HOME}/.continue"
@@ -210,17 +186,8 @@ chown -R "${REAL_USER}:${REAL_USER}" "${REAL_HOME}/.continue"
 success "Continue config written to ${CONTINUE_CONFIG}"
 
 # =============================================================================
-step "Step 10 — docker-compose.yml (for future use)"
+step "Step 9 — Final verification"
 # =============================================================================
-COMPOSE_FILE="$(dirname "$0")/docker-compose.yml"
-if [[ ! -f "${COMPOSE_FILE}" ]]; then
-  cp "$(dirname "$0")/docker-compose.yml" "${COMPOSE_FILE}" 2>/dev/null || true
-fi
-
-# =============================================================================
-step "Verification"
-# =============================================================================
-echo ""
 info "Running smoke tests..."
 
 # GPU in container

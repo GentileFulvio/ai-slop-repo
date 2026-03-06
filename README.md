@@ -59,8 +59,10 @@ That's it. Open VSCode → `Ctrl+Shift+L` → select **Qwen3 32B (Local)** → t
 
 ```
 ollama-local-ai/
-├── install.sh                  ← Main installer (run once per clean OS install)
-├── docker-compose.yml          ← Compose file for Ollama (GPU-enabled)
+├── install.sh                  ← Host-only setup (NVIDIA driver, Docker, VSCode, Continue)
+├── Dockerfile                  ← Extends ollama/ollama with auto model pull
+├── entrypoint.sh               ← Container entrypoint: starts Ollama + pulls models
+├── docker-compose.yml          ← Compose file for Ollama (GPU-enabled, builds from Dockerfile)
 ├── .env                        ← Config: driver version, port, model size
 ├── .gitignore
 ├── config/
@@ -80,8 +82,7 @@ All tuneable values live in `.env`:
 |---|---|---|
 | `NVIDIA_DRIVER_VERSION` | `570` | Driver version (570+ for RTX 50 series) |
 | `OLLAMA_PORT` | `11434` | Host port for the Ollama API |
-| `OLLAMA_VOLUME` | `ollama_data` | Docker volume that stores model weights |
-| `QWEN_MODEL` | `qwen3:32b` | Model pulled on first install |
+| `QWEN_MODEL` | `qwen3:32b` | Model(s) pulled on container start (comma-separated for multiple) |
 
 Pass them directly to override without editing:
 
@@ -132,20 +133,32 @@ Checks: GPU detected · Docker running · GPU in Docker · Ollama container up �
 
 ## Docker Compose (day-to-day management)
 
-The `docker-compose.yml` is useful after the initial install:
+The `docker-compose.yml` builds a custom image from the `Dockerfile` that auto-pulls configured models on startup:
 
 ```bash
-# Start Ollama (after reboot or manual stop)
+# Start Ollama (builds image if needed, pulls models automatically)
 docker compose up -d
+
+# Start with a different model
+QWEN_MODEL=qwen3:14b docker compose up -d
+
+# Pull multiple models on startup
+QWEN_MODEL="qwen3:32b,qwen3:14b" docker compose up -d
+
+# Rebuild after Dockerfile/entrypoint changes
+docker compose up -d --build
 
 # Stop without removing
 docker compose stop
 
-# Tail logs
+# Tail logs (see model pull progress)
 docker compose logs -f
 
 # Full teardown (keeps model data in the volume)
 docker compose down
+
+# Full cleanup — removes container, image, and model data
+docker compose down --rmi local --volumes
 ```
 
 ---
@@ -153,11 +166,8 @@ docker compose down
 ## Updating Ollama
 
 ```bash
-# Pull the latest image
-docker pull ollama/ollama
-
-# Recreate the container (model data in the volume is preserved)
-docker compose down
+# Rebuild with the latest ollama/ollama base image
+docker compose build --pull
 docker compose up -d
 ```
 
