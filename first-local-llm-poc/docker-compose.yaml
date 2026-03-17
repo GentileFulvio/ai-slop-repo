@@ -1,0 +1,34 @@
+version: "3.9"
+
+services:
+  vllm:
+    image: vllm/vllm-openai:latest
+    gpus: all
+    volumes:
+      - ./models:/models
+    ports:
+      - "8000:8000"
+    command: >
+      --model Qwen/Qwen3-Coder-32B
+      --dtype float16
+      --gpu-memory-utilization 0.9
+    restart: unless-stopped
+
+  chroma:
+    image: chromadb/chroma
+    volumes:
+      - ./chroma-data:/chroma-data
+    ports:
+      - "8001:8000"
+    restart: unless-stopped
+
+  agent:
+    build: ./agent
+    volumes:
+      - ./agent:/app
+    ports:
+      - "8080:8080"
+    depends_on:
+      - vllm
+      - chroma
+    restart: unless-stopped
