@@ -1,6 +1,8 @@
 #!/bin/bash
 set -e
 
+echo "Starting Ollama container..."
+
 # Start the Ollama server in the background
 ollama serve &
 SERVER_PID=$!
